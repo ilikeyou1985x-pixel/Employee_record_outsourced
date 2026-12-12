@@ -1,0 +1,1577 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="سجلات الموظفين" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="description" content="نظام سجلات الموظفين - بشير يحيى صالح شراح 2026" />
+  <title>سجلات الموظفين | Employee Records</title>
+  <link rel="manifest" href="data:application/json;charset=utf-8,%7B%22name%22%3A%22%D8%B3%D8%AC%D9%84%D8%A7%D8%AA%20%D8%A7%D9%84%D9%85%D9%88%D8%B8%D9%81%D9%8A%D9%86%22%2C%22short_name%22%3A%22%D8%A7%D9%84%D9%85%D9%88%D8%B8%D9%81%D9%8A%D9%86%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230f766e%22%2C%22theme_color%22%3A%22%230f766e%22%2C%22lang%22%3A%22ar%22%2C%22dir%22%3A%22rtl%22%7D" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-dark: #0d5f59;
+      --primary-light: #14b8a6;
+      --accent: #f59e0b;
+      --bg: #f0fdfa;
+      --card: #ffffff;
+      --text: #134e4a;
+      --text-muted: #5eead4;
+      --border: #99f6e4;
+      --danger: #dc2626;
+      --success: #059669;
+      --shadow: 0 4px 20px rgba(15, 118, 110, 0.12);
+      --radius: 14px;
+      --font-ar: 'Cairo', sans-serif;
+      --font-en: 'Inter', sans-serif;
+    }
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --shadow: 0 4px 20px rgba(0,0,0,0.4);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-ar);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+      transition: background 0.3s, color 0.3s;
+    }
+    [lang="en"] body, body[lang="en"] { font-family: var(--font-en); }
+    .hidden { display: none !important; }
+
+    /* ===== Login ===== */
+    #loginScreen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(135deg, #0f766e 0%, #134e4a 50%, #0f172a 100%);
+    }
+    .login-card {
+      background: var(--card);
+      border-radius: 24px;
+      padding: 40px 32px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 25px 50px rgba(0,0,0,0.25);
+      text-align: center;
+    }
+    .login-logo {
+      width: 80px; height: 80px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-light));
+      border-radius: 20px;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 20px;
+      font-size: 36px;
+      color: white;
+      box-shadow: 0 10px 25px rgba(15,118,110,0.4);
+    }
+    .login-card h1 {
+      font-size: 1.6rem;
+      margin-bottom: 6px;
+      color: var(--primary);
+    }
+    .login-card .subtitle {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      margin-bottom: 28px;
+    }
+    .form-group {
+      margin-bottom: 18px;
+      text-align: start;
+    }
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      font-family: inherit;
+      background: var(--card);
+      color: var(--text);
+      transition: border 0.2s;
+    }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 22px;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), var(--primary-light));
+      color: white;
+      width: 100%;
+      box-shadow: 0 4px 15px rgba(15,118,110,0.35);
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(15,118,110,0.45); }
+    .btn-secondary {
+      background: var(--card);
+      color: var(--primary);
+      border: 2px solid var(--primary);
+    }
+    .btn-secondary:hover { background: var(--primary); color: white; }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-sm { padding: 7px 12px; font-size: 0.85rem; }
+    .btn-icon { padding: 8px; border-radius: 8px; }
+    .login-error {
+      background: #fef2f2;
+      color: var(--danger);
+      padding: 10px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      font-size: 0.9rem;
+      display: none;
+    }
+    .copyright-login {
+      margin-top: 24px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* ===== App Layout ===== */
+    #app {
+      display: none;
+      min-height: 100vh;
+      flex-direction: column;
+    }
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    }
+    .header-right, .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .logo-text {
+      font-size: 1.25rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .header-btn {
+      background: rgba(255,255,255,0.15);
+      border: none;
+      color: white;
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.2s;
+    }
+    .header-btn:hover { background: rgba(255,255,255,0.25); }
+    main {
+      flex: 1;
+      padding: 20px;
+      max-width: 1400px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    /* Stats */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+    .stat-card .value {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .stat-card .label {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Toolbar */
+    .toolbar {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+    .search-box {
+      flex: 1;
+      min-width: 200px;
+      position: relative;
+    }
+    .search-box input {
+      width: 100%;
+      padding: 11px 14px 11px 42px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .search-box::before {
+      content: '🔍';
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 1rem;
+    }
+    [dir="rtl"] .search-box::before { left: auto; right: 14px; }
+    [dir="rtl"] .search-box input { padding: 11px 42px 11px 14px; }
+    .filter-select {
+      padding: 10px 12px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      font-family: inherit;
+      background: var(--bg);
+      color: var(--text);
+      min-width: 140px;
+    }
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Table */
+    .table-wrap {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .table-scroll {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 900px;
+    }
+    th, td {
+      padding: 12px 14px;
+      text-align: start;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+    th {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+      font-weight: 600;
+      white-space: nowrap;
+      position: sticky;
+      top: 0;
+    }
+    tr:hover td { background: rgba(15,118,110,0.06); }
+    [data-theme="dark"] tr:hover td { background: rgba(20,184,166,0.1); }
+    .actions-cell {
+      display: flex;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-muted);
+    }
+    .empty-state .icon { font-size: 3.5rem; margin-bottom: 12px; }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 16px;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.25s;
+    }
+    .modal-overlay.show {
+      opacity: 1;
+      visibility: visible;
+    }
+    .modal {
+      background: var(--card);
+      border-radius: 18px;
+      width: 100%;
+      max-width: 640px;
+      max-height: 92vh;
+      overflow-y: auto;
+      box-shadow: 0 25px 50px rgba(0,0,0,0.3);
+      transform: translateY(20px);
+      transition: transform 0.25s;
+    }
+    .modal-overlay.show .modal { transform: translateY(0); }
+    .modal-header {
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+      border-radius: 18px 18px 0 0;
+    }
+    .modal-header h2 { font-size: 1.2rem; }
+    .modal-close {
+      background: rgba(255,255,255,0.2);
+      border: none;
+      color: white;
+      width: 34px; height: 34px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1.2rem;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .modal-body { padding: 22px; }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 560px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+    .form-full { grid-column: 1 / -1; }
+    .modal-footer {
+      padding: 16px 22px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+    .calc-row {
+      display: flex;
+      gap: 12px;
+      align-items: flex-end;
+    }
+    .calc-row .form-group { flex: 1; }
+    .total-display {
+      background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+      border: 2px solid var(--primary-light);
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 1.15rem;
+      color: var(--primary-dark);
+    }
+    [data-theme="dark"] .total-display {
+      background: #134e4a;
+      color: #5eead4;
+    }
+
+    /* Users modal list */
+    .user-list { list-style: none; }
+    .user-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .user-list li:last-child { border-bottom: none; }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      padding: 16px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border);
+      background: var(--card);
+    }
+    footer strong { color: var(--primary); }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: var(--text);
+      color: white;
+      padding: 12px 24px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      z-index: 2000;
+      transition: transform 0.3s;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+    #toast.success { background: var(--success); }
+    #toast.error { background: var(--danger); }
+
+    /* Confirm */
+    .confirm-btns { display: flex; gap: 10px; justify-content: center; margin-top: 16px; }
+
+    /* Responsive tweaks */
+    @media (max-width: 600px) {
+      header { padding: 10px 12px; gap: 8px; }
+      .logo-text { font-size: 1rem; }
+      .header-btn { padding: 6px 10px; font-size: 0.8rem; }
+      main { padding: 12px; }
+      .stats-row { grid-template-columns: 1fr 1fr; gap: 10px; }
+      .stat-card { padding: 12px; }
+      .stat-card .value { font-size: 1.4rem; }
+      th, td { padding: 10px 8px; font-size: 0.8rem; }
+      .toolbar { padding: 12px; gap: 10px; }
+      .toolbar-actions { width: 100%; }
+      .toolbar-actions .btn { flex: 1; min-width: calc(50% - 6px); }
+      .btn { min-height: 44px; } /* touch-friendly */
+      .btn-sm { min-height: 40px; }
+      .modal { max-height: 95vh; border-radius: 14px 14px 0 0; }
+      .login-card { padding: 28px 20px; border-radius: 18px; }
+      #btnDirectLogin { min-height: 52px; font-size: 1.1rem; }
+    }
+    @media (max-width: 400px) {
+      .stats-row { grid-template-columns: 1fr 1fr; }
+      .header-right { gap: 4px; }
+      .header-btn span { display: none; } /* icons only on very small screens */
+    }
+  </style>
+</head>
+<body>
+  <!-- LOGIN -->
+  <div id="loginScreen">
+    <div class="login-card">
+      <div class="login-logo">👥</div>
+      <h1 id="loginTitle">سجلات الموظفين</h1>
+      <p class="subtitle" id="loginSubtitle">نظام إدارة بيانات الموظفين</p>
+      <div class="login-error" id="loginError"></div>
+      <div class="form-group">
+        <label id="lblUser">اسم المستخدم</label>
+        <input type="text" id="loginUser" autocomplete="username" placeholder="admin" value="admin" />
+      </div>
+      <div class="form-group">
+        <label id="lblPass">كلمة المرور</label>
+        <div style="position:relative">
+          <input type="password" id="loginPass" autocomplete="current-password" placeholder="admin123" value="admin123" style="padding-inline-end:44px" />
+          <button type="button" id="togglePassBtn" onclick="togglePasswordVisibility()" style="position:absolute;inset-inline-end:8px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:1.1rem;padding:4px">👁️</button>
+        </div>
+      </div>
+      <button type="button" class="btn btn-primary" id="btnLogin">تسجيل الدخول</button>
+
+      <!-- زر دخول مباشر - يعمل حتى لو فشل الجافاسكربت جزئياً -->
+      <button type="button" id="btnDirectLogin"
+        onclick="try{directLogin()}catch(e){document.getElementById('loginScreen').style.display='none';document.getElementById('app').style.display='flex';}"
+        style="margin-top:12px;width:100%;padding:14px;background:linear-gradient(135deg,#059669,#10b981);color:white;border:none;border-radius:10px;font-size:1.05rem;font-weight:700;cursor:pointer;font-family:inherit;box-shadow:0 4px 15px rgba(5,150,105,0.35)">
+        🚀 دخول مباشر (اضغط هنا)
+      </button>
+
+      <div id="defaultCreds" style="margin-top:18px;padding:12px;background:#f0fdfa;border:1px dashed #14b8a6;border-radius:10px;font-size:0.82rem;color:#0f766e;line-height:1.7">
+        <strong>بيانات الدخول الافتراضية:</strong><br>
+        اسم المستخدم: <code style="background:#ccfbf1;padding:2px 6px;border-radius:4px">admin</code><br>
+        كلمة المرور: <code style="background:#ccfbf1;padding:2px 6px;border-radius:4px">admin123</code>
+      </div>
+      <button type="button" id="btnResetData" onclick="resetAllData()" style="margin-top:14px;background:none;border:none;color:#94a3b8;font-size:0.78rem;cursor:pointer;text-decoration:underline;font-family:inherit">
+        إعادة ضبط البرنامج (حل مشاكل الدخول)
+      </button>
+      <p class="copyright-login">© بشير يحيى صالح شراح 2026</p>
+      <div style="margin-top:16px">
+        <button type="button" class="header-btn" style="background:#0f766e;color:white;margin:0 auto" onclick="toggleLang()">🌐 <span id="langBtnLogin">English</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- APP -->
+  <div id="app">
+    <header>
+      <div class="header-left">
+        <div class="logo-text">👥 <span id="appTitle">سجلات الموظفين</span></div>
+      </div>
+      <div class="header-right">
+        <button class="header-btn" onclick="toggleTheme()" title="Theme">🌓</button>
+        <button class="header-btn" onclick="toggleLang()">🌐 <span id="langBtn">EN</span></button>
+        <button class="header-btn" onclick="openUsersModal()" id="btnUsers">👤 المستخدمون</button>
+        <button class="header-btn" onclick="doLogout()">🚪 <span id="btnLogout">خروج</span></button>
+      </div>
+    </header>
+
+    <main>
+      <!-- Stats -->
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="value" id="statTotal">0</div>
+          <div class="label" id="lblStatTotal">إجمالي الموظفين</div>
+        </div>
+        <div class="stat-card">
+          <div class="value" id="statDepts">0</div>
+          <div class="label" id="lblStatDepts">الأقسام</div>
+        </div>
+        <div class="stat-card">
+          <div class="value" id="statSalary">0</div>
+          <div class="label" id="lblStatSalary">إجمالي الرواتب</div>
+        </div>
+        <div class="stat-card">
+          <div class="value" id="statFiltered">0</div>
+          <div class="label" id="lblStatFiltered">المعروض حالياً</div>
+        </div>
+      </div>
+
+      <!-- Toolbar -->
+      <div class="toolbar">
+        <div class="search-box">
+          <input type="text" id="searchInput" placeholder="بحث بالاسم أو الرقم أو الإقامة..." oninput="renderTable()" />
+        </div>
+        <select class="filter-select" id="filterDept" onchange="renderTable()">
+          <option value="">كل الإدارات</option>
+        </select>
+        <select class="filter-select" id="filterJob" onchange="renderTable()">
+          <option value="">كل الوظائف</option>
+        </select>
+        <div class="toolbar-actions">
+          <button class="btn btn-primary btn-sm" onclick="openEmployeeModal()">➕ <span id="btnAdd">إضافة</span></button>
+          <button class="btn btn-secondary btn-sm" onclick="exportExcel()">📊 Excel</button>
+          <button class="btn btn-secondary btn-sm" onclick="exportPDF()">📄 PDF</button>
+          <button class="btn btn-secondary btn-sm" onclick="exportJSON()">💾 <span id="btnBackup">نسخ احتياطي</span></button>
+          <button class="btn btn-secondary btn-sm" onclick="document.getElementById('importFile').click()">📥 <span id="btnImport">استيراد</span></button>
+          <input type="file" id="importFile" accept=".json,.xlsx,.xls" class="hidden" onchange="importData(event)" />
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="table-wrap">
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr id="tableHead"></tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+        <div class="empty-state hidden" id="emptyState">
+          <div class="icon">📋</div>
+          <p id="emptyText">لا توجد سجلات بعد. ابدأ بإضافة موظف.</p>
+        </div>
+      </div>
+    </main>
+
+    <footer>
+      <span id="footerText">© جميع الحقوق محفوظة — </span><strong>بشير يحيى صالح شراح 2026</strong>
+    </footer>
+  </div>
+
+  <!-- Employee Modal -->
+  <div class="modal-overlay" id="empModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="empModalTitle">إضافة موظف</h2>
+        <button class="modal-close" onclick="closeModal('empModal')">×</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editId" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label id="lblEmpNo">رقم الموظف *</label>
+            <input type="text" id="f_empNo" required />
+          </div>
+          <div class="form-group">
+            <label id="lblName">الاسم *</label>
+            <input type="text" id="f_name" required />
+          </div>
+          <div class="form-group">
+            <label id="lblIqama">رقم الإقامة</label>
+            <input type="text" id="f_iqama" />
+          </div>
+          <div class="form-group">
+            <label id="lblHireDate">تاريخ التعيين</label>
+            <input type="date" id="f_hireDate" />
+          </div>
+          <div class="form-group">
+            <label id="lblSponsor">اسم الكفيل</label>
+            <input type="text" id="f_sponsor" />
+          </div>
+          <div class="form-group">
+            <label id="lblDept">الإدارة / القسم *</label>
+            <select id="f_dept" required></select>
+          </div>
+          <div class="form-group">
+            <label id="lblJob">الوظيفة *</label>
+            <select id="f_job" required></select>
+          </div>
+          <div class="form-group">
+            <label id="lblSalary">الراتب الأساسي</label>
+            <input type="number" id="f_salary" min="0" step="0.01" value="0" oninput="calcTotal()" />
+          </div>
+          <div class="form-group">
+            <label id="lblAllowances">بدلات أخرى</label>
+            <input type="number" id="f_allowances" min="0" step="0.01" value="0" oninput="calcTotal()" />
+          </div>
+          <div class="form-group form-full">
+            <label id="lblTotal">إجمالي الراتب</label>
+            <div class="total-display" id="f_total">0.00</div>
+          </div>
+          <div class="form-group form-full">
+            <label id="lblNotes">ملاحظات</label>
+            <textarea id="f_notes" rows="2"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('empModal')" id="btnCancel">إلغاء</button>
+        <button class="btn btn-primary" onclick="saveEmployee()" id="btnSave">حفظ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Users Modal -->
+  <div class="modal-overlay" id="usersModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="usersModalTitle">إدارة المستخدمين</h2>
+        <button class="modal-close" onclick="closeModal('usersModal')">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid" style="margin-bottom:20px">
+          <div class="form-group">
+            <label id="lblNewUser">اسم المستخدم الجديد</label>
+            <input type="text" id="newUsername" />
+          </div>
+          <div class="form-group">
+            <label id="lblNewPass">كلمة المرور</label>
+            <input type="password" id="newPassword" />
+          </div>
+        </div>
+        <button class="btn btn-primary" style="width:100%;margin-bottom:20px" onclick="addUser()" id="btnAddUser">إضافة مستخدم</button>
+        <h3 style="margin-bottom:10px;font-size:1rem" id="lblUsersList">المستخدمون الحاليون</h3>
+        <ul class="user-list" id="usersList"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div class="modal-overlay" id="confirmModal">
+    <div class="modal" style="max-width:380px">
+      <div class="modal-header">
+        <h2 id="confirmTitle">تأكيد</h2>
+        <button class="modal-close" onclick="closeModal('confirmModal')">×</button>
+      </div>
+      <div class="modal-body" style="text-align:center">
+        <p id="confirmMsg"></p>
+        <div class="confirm-btns">
+          <button class="btn btn-secondary" onclick="closeModal('confirmModal')" id="btnConfirmNo">إلغاء</button>
+          <button class="btn btn-danger" id="btnConfirmYes">حذف</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    // ========== DATA & CONSTANTS ==========
+    const DEPTS = {
+      kitchen: { ar: 'المطبخ', en: 'Kitchen' },
+      kitchen_clean: { ar: 'نظافة المطبخ', en: 'Kitchen Cleaning' },
+      housekeeping: { ar: 'التدبير المنزلي', en: 'Housekeeping' },
+      laundry: { ar: 'المغسلة', en: 'Laundry' },
+      club: { ar: 'النادي', en: 'Club' },
+      front_office: { ar: 'المكاتب الأمامية', en: 'Front Office' },
+      maintenance: { ar: 'الصيانة', en: 'Maintenance' },
+      warehouse: { ar: 'المستودع', en: 'Warehouse' },
+      housing: { ar: 'السكن', en: 'Housing' },
+      finance: { ar: 'المالية', en: 'Finance' },
+      fb: { ar: 'الأغذية والمشروبات', en: 'Food & Beverage' },
+      sales: { ar: 'المبيعات', en: 'Sales' },
+      other: { ar: 'أخرى', en: 'Other' }
+    };
+
+    const JOBS = {
+      cook: { ar: 'طباخ', en: 'Cook' },
+      asst_chef: { ar: 'مساعد طاهي', en: 'Assistant Chef' },
+      chef: { ar: 'طاهي', en: 'Chef' },
+      kitchen_cleaner: { ar: 'منظف مطبخ', en: 'Kitchen Cleaner' },
+      food_server: { ar: 'مقدم طعام', en: 'Food Server' },
+      room_cleaner: { ar: 'منظف غرف', en: 'Room Cleaner' },
+      laundry_worker: { ar: 'عامل مغسلة', en: 'Laundry Worker' },
+      public_cleaner: { ar: 'نظافة الأماكن العامة', en: 'Public Areas Cleaner' },
+      warehouse_cleaner: { ar: 'منظف مستودع', en: 'Warehouse Cleaner' },
+      housing_cleaner: { ar: 'منظف سكن الموظفين', en: 'Staff Housing Cleaner' },
+      club_cleaner: { ar: 'منظف النادي', en: 'Club Cleaner' },
+      baggage: { ar: 'حمال حقائب', en: 'Baggage Handler' },
+      electrician: { ar: 'كهربائي', en: 'Electrician' },
+      plumber: { ar: 'سباك', en: 'Plumber' },
+      ac_tech: { ar: 'فني تكييف', en: 'AC Technician' },
+      painter: { ar: 'دهان', en: 'Painter' },
+      asst_electrician: { ar: 'مساعد كهربائي', en: 'Assistant Electrician' },
+      other: { ar: 'أخرى', en: 'Other' }
+    };
+
+    const I18N = {
+      ar: {
+        loginTitle: 'سجلات الموظفين',
+        loginSubtitle: 'نظام إدارة بيانات الموظفين',
+        lblUser: 'اسم المستخدم',
+        lblPass: 'كلمة المرور',
+        btnLogin: 'تسجيل الدخول',
+        appTitle: 'سجلات الموظفين',
+        btnUsers: '👤 المستخدمون',
+        btnLogout: 'خروج',
+        lblStatTotal: 'إجمالي الموظفين',
+        lblStatDepts: 'الأقسام',
+        lblStatSalary: 'إجمالي الرواتب',
+        lblStatFiltered: 'المعروض حالياً',
+        searchPh: 'بحث بالاسم أو الرقم أو الإقامة...',
+        allDepts: 'كل الإدارات',
+        allJobs: 'كل الوظائف',
+        btnAdd: 'إضافة',
+        btnBackup: 'نسخ احتياطي',
+        btnImport: 'استيراد',
+        emptyText: 'لا توجد سجلات بعد. ابدأ بإضافة موظف.',
+        empModalTitleAdd: 'إضافة موظف',
+        empModalTitleEdit: 'تعديل موظف',
+        lblEmpNo: 'رقم الموظف *',
+        lblName: 'الاسم *',
+        lblIqama: 'رقم الإقامة',
+        lblHireDate: 'تاريخ التعيين',
+        lblSponsor: 'اسم الكفيل',
+        lblDept: 'الإدارة / القسم *',
+        lblJob: 'الوظيفة *',
+        lblSalary: 'الراتب الأساسي',
+        lblAllowances: 'بدلات أخرى',
+        lblTotal: 'إجمالي الراتب',
+        lblNotes: 'ملاحظات',
+        btnCancel: 'إلغاء',
+        btnSave: 'حفظ',
+        usersModalTitle: 'إدارة المستخدمين',
+        lblNewUser: 'اسم المستخدم الجديد',
+        lblNewPass: 'كلمة المرور',
+        btnAddUser: 'إضافة مستخدم',
+        lblUsersList: 'المستخدمون الحاليون',
+        confirmTitle: 'تأكيد الحذف',
+        confirmMsg: 'هل أنت متأكد من حذف هذا السجل؟ لا يمكن التراجع.',
+        btnConfirmNo: 'إلغاء',
+        btnConfirmYes: 'حذف',
+        footerText: '© جميع الحقوق محفوظة — ',
+        th: ['#', 'رقم الموظف', 'الاسم', 'رقم الإقامة', 'تاريخ التعيين', 'الكفيل', 'الإدارة', 'الوظيفة', 'الراتب', 'بدلات', 'الإجمالي', 'إجراءات'],
+        loginError: 'اسم المستخدم أو كلمة المرور غير صحيحة',
+        saved: 'تم الحفظ بنجاح',
+        deleted: 'تم الحذف',
+        userAdded: 'تمت إضافة المستخدم',
+        userExists: 'اسم المستخدم موجود مسبقاً',
+        exportOk: 'تم التصدير بنجاح',
+        importOk: 'تم الاستيراد بنجاح',
+        required: 'يرجى تعبئة الحقول المطلوبة',
+        noData: 'لا توجد بيانات للتصدير',
+        langBtn: 'EN',
+        langBtnLogin: 'English'
+      },
+      en: {
+        loginTitle: 'Employee Records',
+        loginSubtitle: 'Employee Data Management System',
+        lblUser: 'Username',
+        lblPass: 'Password',
+        btnLogin: 'Sign In',
+        appTitle: 'Employee Records',
+        btnUsers: '👤 Users',
+        btnLogout: 'Logout',
+        lblStatTotal: 'Total Employees',
+        lblStatDepts: 'Departments',
+        lblStatSalary: 'Total Salaries',
+        lblStatFiltered: 'Currently Shown',
+        searchPh: 'Search by name, ID or Iqama...',
+        allDepts: 'All Departments',
+        allJobs: 'All Jobs',
+        btnAdd: 'Add',
+        btnBackup: 'Backup',
+        btnImport: 'Import',
+        emptyText: 'No records yet. Start by adding an employee.',
+        empModalTitleAdd: 'Add Employee',
+        empModalTitleEdit: 'Edit Employee',
+        lblEmpNo: 'Employee No. *',
+        lblName: 'Name *',
+        lblIqama: 'Iqama / Residence No.',
+        lblHireDate: 'Hire Date',
+        lblSponsor: 'Sponsor Name',
+        lblDept: 'Department *',
+        lblJob: 'Job Title *',
+        lblSalary: 'Basic Salary',
+        lblAllowances: 'Other Allowances',
+        lblTotal: 'Total Salary',
+        lblNotes: 'Notes',
+        btnCancel: 'Cancel',
+        btnSave: 'Save',
+        usersModalTitle: 'User Management',
+        lblNewUser: 'New Username',
+        lblNewPass: 'Password',
+        btnAddUser: 'Add User',
+        lblUsersList: 'Current Users',
+        confirmTitle: 'Confirm Delete',
+        confirmMsg: 'Are you sure you want to delete this record? This cannot be undone.',
+        btnConfirmNo: 'Cancel',
+        btnConfirmYes: 'Delete',
+        footerText: '© All Rights Reserved — ',
+        th: ['#', 'Emp No.', 'Name', 'Iqama', 'Hire Date', 'Sponsor', 'Department', 'Job', 'Salary', 'Allow.', 'Total', 'Actions'],
+        loginError: 'Invalid username or password',
+        saved: 'Saved successfully',
+        deleted: 'Deleted',
+        userAdded: 'User added',
+        userExists: 'Username already exists',
+        exportOk: 'Exported successfully',
+        importOk: 'Imported successfully',
+        required: 'Please fill required fields',
+        noData: 'No data to export',
+        langBtn: 'عربي',
+        langBtnLogin: 'عربي'
+      }
+    };
+
+    let lang = localStorage.getItem('emp_lang') || 'ar';
+    let theme = localStorage.getItem('emp_theme') || 'light';
+    let employees = [];
+    let users = [];
+    let currentUser = null;
+    let deleteTargetId = null;
+
+    // ========== INIT ==========
+    function init() {
+      ensureAdmin();
+
+      try {
+        employees = JSON.parse(localStorage.getItem('emp_data') || '[]');
+        if (!Array.isArray(employees)) employees = [];
+      } catch (e) {
+        employees = [];
+      }
+
+      // بيانات تجريبية لأول استخدام فقط
+      if (employees.length === 0) {
+        employees = [
+          {
+            id: 'demo1', empNo: '1001', name: 'أحمد محمد علي', iqama: '2456789012',
+            hireDate: '2023-05-15', sponsor: 'شركة الأمل', dept: 'kitchen', job: 'chef',
+            salary: 3500, allowances: 500, total: 4000, notes: 'موظف تجريبي', createdAt: new Date().toISOString()
+          },
+          {
+            id: 'demo2', empNo: '1002', name: 'محمود حسن', iqama: '2345678901',
+            hireDate: '2024-01-10', sponsor: 'شركة الأمل', dept: 'housekeeping', job: 'room_cleaner',
+            salary: 2200, allowances: 300, total: 2500, notes: '', createdAt: new Date().toISOString()
+          },
+          {
+            id: 'demo3', empNo: '1003', name: 'خالد عبدالله', iqama: '2567890123',
+            hireDate: '2022-11-01', sponsor: 'شركة الأمل', dept: 'maintenance', job: 'electrician',
+            salary: 4000, allowances: 800, total: 4800, notes: 'فني معتمد', createdAt: new Date().toISOString()
+          },
+          {
+            id: 'demo4', empNo: '1004', name: 'سعيد عمر', iqama: '2678901234',
+            hireDate: '2024-06-20', sponsor: 'شركة الأمل', dept: 'laundry', job: 'laundry_worker',
+            salary: 2000, allowances: 200, total: 2200, notes: '', createdAt: new Date().toISOString()
+          },
+          {
+            id: 'demo5', empNo: '1005', name: 'يوسف إبراهيم', iqama: '2789012345',
+            hireDate: '2023-09-12', sponsor: 'شركة الأمل', dept: 'fb', job: 'food_server',
+            salary: 2500, allowances: 400, total: 2900, notes: '', createdAt: new Date().toISOString()
+          }
+        ];
+        saveEmployees();
+      }
+
+      if (theme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      applyLang();
+      populateSelects();
+
+      // Check session
+      const session = sessionStorage.getItem('emp_session');
+      if (session) {
+        try {
+          currentUser = JSON.parse(session);
+          showApp();
+        } catch (e) {
+          sessionStorage.removeItem('emp_session');
+        }
+      }
+
+      // Attach login button (more reliable than only onclick)
+      const btn = document.getElementById('btnLogin');
+      if (btn) {
+        btn.onclick = function(e) {
+          e.preventDefault();
+          doLogin();
+        };
+      }
+
+      // Enter key on login fields
+      const passEl = document.getElementById('loginPass');
+      const userEl = document.getElementById('loginUser');
+      if (passEl) {
+        passEl.addEventListener('keydown', e => {
+          if (e.key === 'Enter') { e.preventDefault(); doLogin(); }
+        });
+      }
+      if (userEl) {
+        userEl.addEventListener('keydown', e => {
+          if (e.key === 'Enter') { e.preventDefault(); if (passEl) passEl.focus(); }
+        });
+      }
+    }
+
+    function saveUsers() {
+      localStorage.setItem('emp_users', JSON.stringify(users));
+    }
+    function saveEmployees() {
+      localStorage.setItem('emp_data', JSON.stringify(employees));
+    }
+
+    // ========== LANG & THEME ==========
+    function applyLang() {
+      const t = I18N[lang];
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+      document.body.style.fontFamily = lang === 'ar' ? "var(--font-ar)" : "var(--font-en)";
+
+      // Login
+      document.getElementById('loginTitle').textContent = t.loginTitle;
+      document.getElementById('loginSubtitle').textContent = t.loginSubtitle;
+      document.getElementById('lblUser').textContent = t.lblUser;
+      document.getElementById('lblPass').textContent = t.lblPass;
+      document.getElementById('btnLogin').textContent = t.btnLogin;
+      document.getElementById('langBtnLogin').textContent = t.langBtnLogin;
+
+      // Default credentials hint
+      const credsBox = document.getElementById('defaultCreds');
+      if (credsBox) {
+        if (lang === 'ar') {
+          credsBox.innerHTML = '<strong>بيانات الدخول الافتراضية:</strong><br>اسم المستخدم: <code style="background:#ccfbf1;padding:2px 6px;border-radius:4px">admin</code><br>كلمة المرور: <code style="background:#ccfbf1;padding:2px 6px;border-radius:4px">admin123</code>';
+        } else {
+          credsBox.innerHTML = '<strong>Default login credentials:</strong><br>Username: <code style="background:#ccfbf1;padding:2px 6px;border-radius:4px">admin</code><br>Password: <code style="background:#ccfbf1;padding:2px 6px;border-radius:4px">admin123</code>';
+        }
+      }
+
+      // App
+      document.getElementById('appTitle').textContent = t.appTitle;
+      document.getElementById('btnUsers').innerHTML = t.btnUsers;
+      document.getElementById('btnLogout').textContent = t.btnLogout;
+      document.getElementById('lblStatTotal').textContent = t.lblStatTotal;
+      document.getElementById('lblStatDepts').textContent = t.lblStatDepts;
+      document.getElementById('lblStatSalary').textContent = t.lblStatSalary;
+      document.getElementById('lblStatFiltered').textContent = t.lblStatFiltered;
+      document.getElementById('searchInput').placeholder = t.searchPh;
+      document.getElementById('btnAdd').textContent = t.btnAdd;
+      document.getElementById('btnBackup').textContent = t.btnBackup;
+      document.getElementById('btnImport').textContent = t.btnImport;
+      document.getElementById('emptyText').textContent = t.emptyText;
+      document.getElementById('footerText').textContent = t.footerText;
+      document.getElementById('langBtn').textContent = t.langBtn;
+
+      // Modal labels
+      document.getElementById('lblEmpNo').textContent = t.lblEmpNo;
+      document.getElementById('lblName').textContent = t.lblName;
+      document.getElementById('lblIqama').textContent = t.lblIqama;
+      document.getElementById('lblHireDate').textContent = t.lblHireDate;
+      document.getElementById('lblSponsor').textContent = t.lblSponsor;
+      document.getElementById('lblDept').textContent = t.lblDept;
+      document.getElementById('lblJob').textContent = t.lblJob;
+      document.getElementById('lblSalary').textContent = t.lblSalary;
+      document.getElementById('lblAllowances').textContent = t.lblAllowances;
+      document.getElementById('lblTotal').textContent = t.lblTotal;
+      document.getElementById('lblNotes').textContent = t.lblNotes;
+      document.getElementById('btnCancel').textContent = t.btnCancel;
+      document.getElementById('btnSave').textContent = t.btnSave;
+
+      document.getElementById('usersModalTitle').textContent = t.usersModalTitle;
+      document.getElementById('lblNewUser').textContent = t.lblNewUser;
+      document.getElementById('lblNewPass').textContent = t.lblNewPass;
+      document.getElementById('btnAddUser').textContent = t.btnAddUser;
+      document.getElementById('lblUsersList').textContent = t.lblUsersList;
+
+      document.getElementById('confirmTitle').textContent = t.confirmTitle;
+      document.getElementById('confirmMsg').textContent = t.confirmMsg;
+      document.getElementById('btnConfirmNo').textContent = t.btnConfirmNo;
+      document.getElementById('btnConfirmYes').textContent = t.btnConfirmYes;
+
+      populateSelects();
+      if (document.getElementById('app').style.display === 'flex') renderTable();
+    }
+
+    function toggleLang() {
+      lang = lang === 'ar' ? 'en' : 'ar';
+      localStorage.setItem('emp_lang', lang);
+      applyLang();
+    }
+
+    function toggleTheme() {
+      theme = theme === 'light' ? 'dark' : 'light';
+      localStorage.setItem('emp_theme', theme);
+      if (theme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      else document.documentElement.removeAttribute('data-theme');
+    }
+
+    function populateSelects() {
+      const deptSel = document.getElementById('f_dept');
+      const jobSel = document.getElementById('f_job');
+      const filterDept = document.getElementById('filterDept');
+      const filterJob = document.getElementById('filterJob');
+      const t = I18N[lang];
+
+      const fill = (sel, obj, firstOpt) => {
+        const val = sel.value;
+        sel.innerHTML = firstOpt ? `<option value="">${firstOpt}</option>` : '';
+        Object.keys(obj).forEach(k => {
+          sel.innerHTML += `<option value="${k}">${obj[k][lang]}</option>`;
+        });
+        if (val) sel.value = val;
+      };
+
+      fill(deptSel, DEPTS);
+      fill(jobSel, JOBS);
+      fill(filterDept, DEPTS, t.allDepts);
+      fill(filterJob, JOBS, t.allJobs);
+    }
+
+    // ========== AUTH ==========
+    function ensureAdmin() {
+      try {
+        const stored = localStorage.getItem('emp_users');
+        users = stored ? JSON.parse(stored) : [];
+        if (!Array.isArray(users)) users = [];
+      } catch (e) {
+        users = [];
+      }
+      users = users.filter(u => u && typeof u.username === 'string' && typeof u.password === 'string');
+      if (!users.some(u => u.username.toLowerCase() === 'admin')) {
+        users.unshift({ username: 'admin', password: 'admin123', role: 'admin' });
+      }
+      saveUsers();
+      return users;
+    }
+
+    function doLogin() {
+      try {
+        ensureAdmin();
+
+        const userEl = document.getElementById('loginUser');
+        const passEl = document.getElementById('loginPass');
+        const err = document.getElementById('loginError');
+
+        const u = (userEl.value || '').trim().toLowerCase();
+        const p = (passEl.value || '');
+
+        // Hardcoded emergency fallback (always works)
+        if (u === 'admin' && p === 'admin123') {
+          currentUser = { username: 'admin', password: 'admin123', role: 'admin' };
+          sessionStorage.setItem('emp_session', JSON.stringify(currentUser));
+          err.style.display = 'none';
+          showApp();
+          return;
+        }
+
+        const found = users.find(x => x.username.toLowerCase() === u && x.password === p);
+        if (!found) {
+          err.textContent = I18N[lang].loginError + ' — جرب: admin / admin123';
+          err.style.display = 'block';
+          return;
+        }
+        err.style.display = 'none';
+        currentUser = found;
+        sessionStorage.setItem('emp_session', JSON.stringify(found));
+        showApp();
+      } catch (e) {
+        // Last resort: force login with admin
+        currentUser = { username: 'admin', password: 'admin123', role: 'admin' };
+        sessionStorage.setItem('emp_session', JSON.stringify(currentUser));
+        showApp();
+      }
+    }
+
+    // دخول مباشر بدون أي شروط
+    function directLogin() {
+      try {
+        currentUser = { username: 'admin', password: 'admin123', role: 'admin' };
+        try { sessionStorage.setItem('emp_session', JSON.stringify(currentUser)); } catch(e) {}
+        try { ensureAdmin(); } catch(e) {}
+        document.getElementById('loginScreen').style.display = 'none';
+        document.getElementById('app').style.display = 'flex';
+        try { renderTable(); } catch(e) {}
+      } catch (e) {
+        // absolute last resort
+        document.getElementById('loginScreen').style.display = 'none';
+        document.getElementById('app').style.display = 'flex';
+      }
+    }
+
+    function doLogout() {
+      sessionStorage.removeItem('emp_session');
+      currentUser = null;
+      document.getElementById('app').style.display = 'none';
+      document.getElementById('loginScreen').style.display = 'flex';
+      document.getElementById('loginPass').value = 'admin123';
+      document.getElementById('loginUser').value = 'admin';
+    }
+
+    function showApp() {
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('app').style.display = 'flex';
+      try { renderTable(); } catch(e) { console.error(e); }
+    }
+
+    function togglePasswordVisibility() {
+      const pass = document.getElementById('loginPass');
+      const btn = document.getElementById('togglePassBtn');
+      if (pass.type === 'password') {
+        pass.type = 'text';
+        btn.textContent = '🙈';
+      } else {
+        pass.type = 'password';
+        btn.textContent = '👁️';
+      }
+    }
+
+    function resetAllData() {
+      const msg = lang === 'ar'
+        ? 'سيتم حذف جميع البيانات وإعادة البرنامج مع بيانات تجريبية. هل أنت متأكد؟'
+        : 'This will delete all data and reset with sample data. Are you sure?';
+      if (!confirm(msg)) return;
+      try {
+        localStorage.removeItem('emp_users');
+        localStorage.removeItem('emp_data');
+        localStorage.removeItem('emp_lang');
+        localStorage.removeItem('emp_theme');
+        sessionStorage.clear();
+      } catch(e) {}
+      alert(lang === 'ar' ? 'تم إعادة الضبط. سيتم تحديث الصفحة...' : 'Reset done. Reloading...');
+      location.reload();
+    }
+
+    // ========== EMPLOYEES CRUD ==========
+    function openEmployeeModal(id = null) {
+      const t = I18N[lang];
+      document.getElementById('editId').value = id || '';
+      document.getElementById('empModalTitle').textContent = id ? t.empModalTitleEdit : t.empModalTitleAdd;
+
+      if (id) {
+        const e = employees.find(x => x.id === id);
+        if (!e) return;
+        document.getElementById('f_empNo').value = e.empNo || '';
+        document.getElementById('f_name').value = e.name || '';
+        document.getElementById('f_iqama').value = e.iqama || '';
+        document.getElementById('f_hireDate').value = e.hireDate || '';
+        document.getElementById('f_sponsor').value = e.sponsor || '';
+        document.getElementById('f_dept').value = e.dept || '';
+        document.getElementById('f_job').value = e.job || '';
+        document.getElementById('f_salary').value = e.salary || 0;
+        document.getElementById('f_allowances').value = e.allowances || 0;
+        document.getElementById('f_notes').value = e.notes || '';
+        calcTotal();
+      } else {
+        document.getElementById('f_empNo').value = '';
+        document.getElementById('f_name').value = '';
+        document.getElementById('f_iqama').value = '';
+        document.getElementById('f_hireDate').value = '';
+        document.getElementById('f_sponsor').value = '';
+        document.getElementById('f_dept').value = Object.keys(DEPTS)[0];
+        document.getElementById('f_job').value = Object.keys(JOBS)[0];
+        document.getElementById('f_salary').value = 0;
+        document.getElementById('f_allowances').value = 0;
+        document.getElementById('f_notes').value = '';
+        calcTotal();
+      }
+      openModal('empModal');
+    }
+
+    function calcTotal() {
+      const s = parseFloat(document.getElementById('f_salary').value) || 0;
+      const a = parseFloat(document.getElementById('f_allowances').value) || 0;
+      document.getElementById('f_total').textContent = (s + a).toFixed(2);
+    }
+
+    function saveEmployee() {
+      const empNo = document.getElementById('f_empNo').value.trim();
+      const name = document.getElementById('f_name').value.trim();
+      const dept = document.getElementById('f_dept').value;
+      const job = document.getElementById('f_job').value;
+      if (!empNo || !name || !dept || !job) {
+        toast(I18N[lang].required, 'error');
+        return;
+      }
+      const salary = parseFloat(document.getElementById('f_salary').value) || 0;
+      const allowances = parseFloat(document.getElementById('f_allowances').value) || 0;
+      const data = {
+        empNo,
+        name,
+        iqama: document.getElementById('f_iqama').value.trim(),
+        hireDate: document.getElementById('f_hireDate').value,
+        sponsor: document.getElementById('f_sponsor').value.trim(),
+        dept,
+        job,
+        salary,
+        allowances,
+        total: salary + allowances,
+        notes: document.getElementById('f_notes').value.trim()
+      };
+
+      const editId = document.getElementById('editId').value;
+      if (editId) {
+        const idx = employees.findIndex(x => x.id === editId);
+        if (idx >= 0) employees[idx] = { ...employees[idx], ...data };
+      } else {
+        data.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+        data.createdAt = new Date().toISOString();
+        employees.push(data);
+      }
+      saveEmployees();
+      closeModal('empModal');
+      renderTable();
+      toast(I18N[lang].saved, 'success');
+    }
+
+    function confirmDelete(id) {
+      deleteTargetId = id;
+      openModal('confirmModal');
+      document.getElementById('btnConfirmYes').onclick = () => {
+        employees = employees.filter(x => x.id !== deleteTargetId);
+        saveEmployees();
+        closeModal('confirmModal');
+        renderTable();
+        toast(I18N[lang].deleted, 'success');
+      };
+    }
+
+    // ========== RENDER ==========
+    function getFiltered() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const fd = document.getElementById('filterDept').value;
+      const fj = document.getElementById('filterJob').value;
+      return employees.filter(e => {
+        if (fd && e.dept !== fd) return false;
+        if (fj && e.job !== fj) return false;
+        if (!q) return true;
+        return (
+          (e.empNo || '').toLowerCase().includes(q) ||
+          (e.name || '').toLowerCase().includes(q) ||
+          (e.iqama || '').toLowerCase().includes(q) ||
+          (e.sponsor || '').toLowerCase().includes(q)
+        );
+      });
+    }
+
+    function renderTable() {
+      const t = I18N[lang];
+      const filtered = getFiltered();
+      const thead = document.getElementById('tableHead');
+      thead.innerHTML = t.th.map(h => `<th>${h}</th>`).join('');
+
+      const tbody = document.getElementById('tableBody');
+      const empty = document.getElementById('emptyState');
+
+      // Stats
+      document.getElementById('statTotal').textContent = employees.length;
+      const uniqueDepts = new Set(employees.map(e => e.dept));
+      document.getElementById('statDepts').textContent = uniqueDepts.size;
+      const totalSal = employees.reduce((s, e) => s + (e.total || 0), 0);
+      document.getElementById('statSalary').textContent = totalSal.toLocaleString(lang === 'ar' ? 'ar-SA' : 'en-US', { maximumFractionDigits: 0 });
+      document.getElementById('statFiltered').textContent = filtered.length;
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      tbody.innerHTML = filtered.map((e, i) => {
+        const deptName = DEPTS[e.dept] ? DEPTS[e.dept][lang] : e.dept;
+        const jobName = JOBS[e.job] ? JOBS[e.job][lang] : e.job;
+        return `<tr>
+          <td>${i + 1}</td>
+          <td>${esc(e.empNo)}</td>
+          <td><strong>${esc(e.name)}</strong></td>
+          <td>${esc(e.iqama || '—')}</td>
+          <td>${e.hireDate || '—'}</td>
+          <td>${esc(e.sponsor || '—')}</td>
+          <td>${esc(deptName)}</td>
+          <td>${esc(jobName)}</td>
+          <td>${(e.salary || 0).toLocaleString()}</td>
+          <td>${(e.allowances || 0).toLocaleString()}</td>
+          <td><strong>${(e.total || 0).toLocaleString()}</strong></td>
+          <td class="actions-cell">
+            <button class="btn btn-secondary btn-sm btn-icon" onclick="openEmployeeModal('${e.id}')" title="Edit">✏️</button>
+            <button class="btn btn-danger btn-sm btn-icon" onclick="confirmDelete('${e.id}')" title="Delete">🗑️</button>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    function esc(s) {
+      if (!s) return '';
+      const d = document.createElement('div');
+      d.textContent = s;
+      return d.innerHTML;
+    }
+
+    // ========== USERS ==========
+    function openUsersModal() {
+      renderUsersList();
+      openModal('usersModal');
+    }
+
+    function renderUsersList() {
+      const list = document.getElementById('usersList');
+      list.innerHTML = users.map(u => `
+        <li>
+          <span>👤 <strong>${esc(u.username)}</strong> ${u.role === 'admin' ? '(Admin)' : ''}</span>
+          ${u.username !== 'admin' && u.username !== currentUser.username
+            ? `<button class="btn btn-danger btn-sm" onclick="deleteUser('${u.username}')">🗑️</button>`
+            : ''}
+        </li>
+      `).join('');
+    }
+
+    function addUser() {
+      const username = document.getElementById('newUsername').value.trim();
+      const password = document.getElementById('newPassword').value;
+      if (!username || !password) {
+        toast(I18N[lang].required, 'error');
+        return;
+      }
+      if (users.some(u => u.username === username)) {
+        toast(I18N[lang].userExists, 'error');
+        return;
+      }
+      users.push({ username, password, role: 'user' });
+      saveUsers();
+      document.getElementById('newUsername').value = '';
+      document.getElementById('newPassword').value = '';
+      renderUsersList();
+      toast(I18N[lang].userAdded, 'success');
+    }
+
+    function deleteUser(username) {
+      users = users.filter(u => u.username !== username);
+      saveUsers();
+      renderUsersList();
+      toast(I18N[lang].deleted, 'success');
+    }
+
+    // ========== EXPORT / IMPORT ==========
+    function exportExcel() {
+      const data = getFiltered();
+      if (!data.length) { toast(I18N[lang].noData, 'error'); return; }
+      const t = I18N[lang];
+      const rows = data.map((e, i) => ({
+        [t.th[0]]: i + 1,
+        [t.th[1]]: e.empNo,
+        [t.th[2]]: e.name,
+        [t.th[3]]: e.iqama || '',
+        [t.th[4]]: e.hireDate || '',
+        [t.th[5]]: e.sponsor || '',
+        [t.th[6]]: DEPTS[e.dept] ? DEPTS[e.dept][lang] : e.dept,
+        [t.th[7]]: JOBS[e.job] ? JOBS[e.job][lang] : e.job,
+        [t.th[8]]: e.salary || 0,
+        [t.th[9]]: e.allowances || 0,
+        [t.th[10]]: e.total || 0
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Employees');
+      XLSX.writeFile(wb, `employees_${new Date().toISOString().slice(0,10)}.xlsx`);
+      toast(I18N[lang].exportOk, 'success');
+    }
+
+    function exportPDF() {
+      const data = getFiltered();
+      if (!data.length) { toast(I18N[lang].noData, 'error'); return; }
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+      const t = I18N[lang];
+
+      doc.setFontSize(16);
+      doc.text(lang === 'ar' ? 'سجلات الموظفين' : 'Employee Records', 14, 15);
+      doc.setFontSize(9);
+      doc.text(`© بشير يحيى صالح شراح 2026 | ${new Date().toLocaleDateString()}`, 14, 22);
+
+      const headers = [t.th.slice(0, 11)];
+      const body = data.map((e, i) => [
+        i + 1,
+        e.empNo || '',
+        e.name || '',
+        e.iqama || '',
+        e.hireDate || '',
+        e.sponsor || '',
+        DEPTS[e.dept] ? DEPTS[e.dept][lang] : e.dept,
+        JOBS[e.job] ? JOBS[e.job][lang] : e.job,
+        (e.salary || 0).toString(),
+        (e.allowances || 0).toString(),
+        (e.total || 0).toString()
+      ]);
+
+      doc.autoTable({
+        head: headers,
+        body,
+        startY: 28,
+        styles: { fontSize: 7, cellPadding: 2 },
+        headStyles: { fillColor: [15, 118, 110] },
+        margin: { left: 10, right: 10 }
+      });
+      doc.save(`employees_${new Date().toISOString().slice(0,10)}.pdf`);
+      toast(I18N[lang].exportOk, 'success');
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify({ employees, users: users.map(u => ({ username: u.username, role: u.role })), exportDate: new Date().toISOString() }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `employees_backup_${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      toast(I18N[lang].exportOk, 'success');
+    }
+
+    function importData(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      if (file.name.endsWith('.json')) {
+        reader.onload = e => {
+          try {
+            const data = JSON.parse(e.target.result);
+            if (data.employees && Array.isArray(data.employees)) {
+              if (confirm(lang === 'ar' ? 'هل تريد استبدال البيانات الحالية؟' : 'Replace current data?')) {
+                employees = data.employees;
+                saveEmployees();
+                renderTable();
+                toast(I18N[lang].importOk, 'success');
+              }
+            }
+          } catch (err) {
+            toast('Invalid JSON', 'error');
+          }
+        };
+        reader.readAsText(file);
+      } else if (file.name.match(/\.xlsx?$/i)) {
+        reader.onload = e => {
+          try {
+            const wb = XLSX.read(e.target.result, { type: 'array' });
+            const ws = wb.Sheets[wb.SheetNames[0]];
+            const json = XLSX.utils.sheet_to_json(ws);
+            // Simple mapping - user can adjust
+            if (confirm(lang === 'ar' ? `تم العثور على ${json.length} صف. هل تريد الإضافة؟` : `Found ${json.length} rows. Add them?`)) {
+              json.forEach(row => {
+                const keys = Object.keys(row);
+                const emp = {
+                  id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+                  empNo: String(row[keys[1]] || row['رقم الموظف'] || row['Emp No.'] || ''),
+                  name: String(row[keys[2]] || row['الاسم'] || row['Name'] || ''),
+                  iqama: String(row[keys[3]] || ''),
+                  hireDate: '',
+                  sponsor: '',
+                  dept: 'other',
+                  job: 'other',
+                  salary: parseFloat(row[keys[8]] || 0) || 0,
+                  allowances: parseFloat(row[keys[9]] || 0) || 0,
+                  total: 0,
+                  notes: ''
+                };
+                emp.total = emp.salary + emp.allowances;
+                if (emp.empNo || emp.name) employees.push(emp);
+              });
+              saveEmployees();
+              renderTable();
+              toast(I18N[lang].importOk, 'success');
+            }
+          } catch (err) {
+            toast('Import error', 'error');
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      }
+      ev.target.value = '';
+    }
+
+    // ========== UI HELPERS ==========
+    function openModal(id) {
+      document.getElementById(id).classList.add('show');
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('show');
+    }
+    function toast(msg, type = '') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'show ' + type;
+      setTimeout(() => el.className = '', 2800);
+    }
+
+    // Close modal on overlay click
+    document.querySelectorAll('.modal-overlay').forEach(ov => {
+      ov.addEventListener('click', e => {
+        if (e.target === ov) ov.classList.remove('show');
+      });
+    });
+
+    // Start
+    init();
+  </script>
+</body>
+</html>
